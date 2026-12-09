@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Midterm Lockdown</title>
+<style>
+  body { margin:0; font-family: system-ui, sans-serif; background:#0f172a; color:#e2e8f0; }
+  main { max-width:760px; margin:0 auto; padding:24px; }
+  h1 { color:#38bdf8; margin-bottom:4px; }
+  .bar { display:flex; gap:6px; margin:16px 0; }
+  .bar span { flex:1; height:10px; border-radius:5px; background:#334155; }
+  .bar span.done { background:#22c55e; }
+  .bar span.now { background:#38bdf8; }
+  .card { background:#1e293b; border-radius:10px; padding:16px; margin:14px 0; }
+  pre { background:#020617; color:#a5f3fc; padding:12px; border-radius:8px; overflow-x:auto; }
+  input { padding:8px; border-radius:6px; border:1px solid #475569; background:#0f172a; color:#fff; font-size:1rem; }
+  button { padding:8px 14px; border:0; border-radius:6px; background:#38bdf8; color:#0f172a; font-weight:700; cursor:pointer; margin-left:6px; }
+  button.alt { background:#475569; color:#fff; }
+  .ok { color:#22c55e; font-weight:700; }
+  .bad { color:#f87171; }
+  .char { display:inline-block; background:#22c55e; color:#0f172a; padding:2px 10px; border-radius:6px; font-weight:800; }
+  .hint { color:#fbbf24; font-size:.95rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🔒 The Midterm Lockdown</h1>
+  <p id="story">The web-development lab is sealed. Solve each room's puzzles to reveal code characters, put them together in order, and enter the room code to unlock the next door.</p>
+  <div class="bar" id="bar"></div>
+  <div id="game"></div>
+</main>
+
+<script>
+// Teacher: answers live in this file. Students who view source can see them,
+// so ask students not to open DevTools "Sources" during the game.
+const rooms = [
+  { name: "Room 1: The Web Development Lab", code: "HB1",
+    clue: "It controls page structure and visual style.",
+    puzzles: [
+      { q: "Which tool gives a webpage its structure and content? (HTML, CSS, or JavaScript)", a: ["html"], ch: "H",
+        hints: ["Think of the language that marks up content."] },
+      { q: "Which HTML element contains the visible page content? (head, body, or title)", a: ["body", "<body>"], ch: "B",
+        hints: ["Visible content belongs in the page's main content area."] },
+      { q: "You changed a page but can't tell if it works. Best next step?\n1) Test it in a browser and inspect what happened\n2) Delete the project and start over\n3) Add more code before checking", a: ["1"], ch: "1",
+        hints: ["A reliable workflow includes testing and revising."] }
+    ] },
+  { name: "Room 2: The HTML and CSS Studio", code: "SPL",
+    clue: "It stores information and follows precise syntax.",
+    puzzles: [
+      { q: 'In <img src="cat.png">, which part is the attribute? (img, src, or cat.png)', a: ["src"], ch: "S",
+        hints: ["An attribute names a setting within an HTML element."] },
+      { q: "Which CSS selector targets every paragraph element? (.p, #p, or p)", a: ["p"], ch: "P",
+        hints: ["A type selector uses the element's name."] },
+      { q: 'Fill in the missing element name:\n<___ rel="stylesheet" href="styles.css">', a: ["link", "<link>"], ch: "L",
+        hints: ["It goes in the page head and connects an external file."] }
+    ] },
+  { name: "Room 3: The JavaScript Foundations Console", code: "S71",
+    clue: "It lets a program choose what to do.",
+    puzzles: [
+      { q: 'What is the data type of the value "hello"? (string, number, or boolean)', a: ["string"], ch: "S",
+        hints: ["Text inside quotation marks is a string."] },
+      { q: "let score = 4;\nscore = score + 3;\nconsole.log(score);\n\nWhat value is printed?", a: ["7"], ch: "7",
+        hints: ["The variable starts at 4, then increases by 3."] },
+      { q: 'This should store the number 8 in total. Best fix?\nlet total = 5\ntotal = total + "3";\n\n1) Change "3" to 3\n2) Change total to "total"\n3) Change let to console', a: ["1"], ch: "1",
+        hints: ["Adding text to a number gives unexpected results. Use a number."] }
+    ] },
+  { name: "Room 4: The Decision Chamber", code: "TC>=",
+    clue: "It packages reusable instructions.",
+    puzzles: [
+      { q: "What is the result of this comparison? (true or false)\n6 > 2", a: ["true"], ch: "T",
+        hints: ["Compare the two values directly."] },
+      { q: 'let temperature = 12;\nif (temperature > 20) {\n  console.log("warm");\n} else {\n  console.log("cool");\n}\n\nWhat is printed? (warm or cool)', a: ["cool"], ch: "C",
+        hints: ["Is 12 greater than 20?"] },
+      { q: 'Complete the condition so it runs when age is at least 16.\nif (age ___ 16) { console.log("Ready"); }\n\nType one operator: > < >= <=', a: [">="], ch: ">=",
+        hints: ['"At least" includes equality.'] }
+    ] },
+  { name: "Room 5: The Function Workshop", code: "G57",
+    clue: "It repeats instructions.",
+    puzzles: [
+      { q: "Which line calls the function named greet?\n1) function greet() {}\n2) greet();\n3) let greet = 1;", a: ["2"], ch: "G",
+        hints: ["A call uses the function name followed by parentheses."] },
+      { q: "function double(number) {\n  return number * 2;\n}\ndouble(5);\n\nWhat is the argument passed to the function?", a: ["5"], ch: "5",
+        hints: ["The argument is the value supplied when the function is called."] },
+      { q: "function addOne(value) {\n  return value + 1;\n}\naddOne(6);\n\nWhat value does the function return?", a: ["7"], ch: "7",
+        hints: ["Substitute the given value into the returned expression."] }
+    ] },
+  { name: "Room 6: The Loop Control Room", code: "313",
+    clue: "The last door needs the correct sequence of language, style, and behavior.",
+    puzzles: [
+      { q: "for (let i = 0; i < 3; i++) {\n  console.log(i);\n}\n\nHow many times does the loop body run?", a: ["3"], ch: "3",
+        hints: ["The counter values are 0, 1, and 2."] },
+      { q: "This loop should count 1 through 3 but never ends. Best fix?\nlet count = 1;\nwhile (count <= 3) {\n  console.log(count);\n}\n\n1) Add count++; inside the loop\n2) Change while to if\n3) Remove the condition", a: ["1"], ch: "1",
+        hints: ["A while loop's condition must eventually become false."] },
+      { q: "for (let n = 1; n <= 4; n++) {\n  if (n === 3) {\n    console.log(n);\n  }\n}\n\nWhich number is printed?", a: ["3"], ch: "3",
+        hints: ["Only one value matches the equality check."] }
+    ] }
+];
+
+const FINAL_ANSWER = "html-css-javascript";
+let roomIndex = 0;
+let solved = [];          // solved[puzzleIndex] = true
+let hintCount = [];       // hints shown per puzzle
+let totalHints = 0;
+
+const clean = s => s.toLowerCase().replace(/\s+/g, "");
+
+function renderBar() {
+  const bar = document.getElementById("bar");
+  bar.innerHTML = "";
+  for (let i = 0; i < rooms.length; i++) {
+    const s = document.createElement("span");
+    s.className = i < roomIndex ? "done" : i === roomIndex ? "now" : "";
+    bar.appendChild(s);
+  }
+}
+
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+
+function renderRoom() {
+  renderBar();
+  const game = document.getElementById("game");
+  game.innerHTML = "";
+  if (roomIndex >= rooms.length) return renderFinal();
+
+  const room = rooms[roomIndex];
+  solved = room.puzzles.map(() => false);
+  hintCount = room.puzzles.map(() => 0);
+  game.appendChild(el("h2", room.name));
+
+  room.puzzles.forEach((p, i) => {
+    const card = el("div", "", "card");
+    card.appendChild(el("strong", "Puzzle " + (i + 1)));
+    card.appendChild(el("pre", p.q));
+    const input = el("input"); input.placeholder = "Your answer";
+    const check = el("button", "Check");
+    const hintBtn = el("button", "Hint", "alt");
+    const msg = el("div");
+    const hintBox = el("div", "", "hint");
+    const doCheck = () => {
+      if (p.a.map(clean).includes(clean(input.value))) {
+        solved[i] = true;
+        msg.innerHTML = "";
+        msg.appendChild(el("span", "✔ Correct! Code character: ", "ok"));
+        msg.appendChild(el("span", p.ch, "char"));
+        input.disabled = true; check.disabled = true;
+      } else {
+        msg.innerHTML = "";
+        msg.appendChild(el("span", "✖ Not yet. Re-read the question and try again.", "bad"));
+      }
+    };
+    check.onclick = doCheck;
+    input.onkeydown = e => { if (e.key === "Enter") doCheck(); };
+    hintBtn.onclick = () => {
+      hintBox.textContent = "💡 Hint: " + p.hints[0];
+      if (hintCount[i] === 0) totalHints++;
+      hintCount[i] = 1;
+    };
+    card.append(input, check, hintBtn, msg, hintBox);
+    game.appendChild(card);
+  });
+
+  const door = el("div", "", "card");
+  door.appendChild(el("strong", "🔑 Enter the room code (your characters in order)"));
+  door.appendChild(el("br"));
+  const codeIn = el("input"); codeIn.placeholder = "Room code";
+  const open = el("button", "Unlock door");
+  const dmsg = el("div");
+  const tryOpen = () => {
+    if (!solved.every(Boolean)) {
+      dmsg.innerHTML = ""; dmsg.appendChild(el("span", "Solve all three puzzles first.", "bad")); return;
+    }
+    if (clean(codeIn.value) === clean(room.code)) {
+      dmsg.innerHTML = ""; dmsg.appendChild(el("span", "🔓 Unlocked! Clue: " + room.clue, "ok"));
+      const next = el("button", "Enter next room →");
+      next.onclick = () => { roomIndex++; renderRoom(); };
+      dmsg.appendChild(el("br")); dmsg.appendChild(next);
+      open.disabled = true; codeIn.disabled = true;
+    } else {
+      dmsg.innerHTML = ""; dmsg.appendChild(el("span", "That code didn't work. Check the order of your characters.", "bad"));
+    }
+  };
+  open.onclick = tryOpen;
+  codeIn.onkeydown = e => { if (e.key === "Enter") tryOpen(); };
+  door.append(codeIn, open, dmsg);
+  game.appendChild(door);
+}
+
+function renderFinal() {
+  const game = document.getElementById("game");
+  game.appendChild(el("h2", "🚪 Final Escape Puzzle"));
+  const card = el("div", "", "card");
+  card.appendChild(el("p", "Enter the three web-development tools in the order that best describes their roles, separated by hyphens:\n1. Structure and content\n2. Visual styling\n3. Interactivity and behavior"));
+  const input = el("input"); input.placeholder = "tool-tool-tool";
+  const go = el("button", "Escape!");
+  const msg = el("div");
+  const tryIt = () => {
+    msg.innerHTML = "";
+    if (clean(input.value) === FINAL_ANSWER) {
+      document.getElementById("story").textContent = "🎉 You escaped the lab!";
+      msg.appendChild(el("h2", "YOU ESCAPED! Hints used: " + totalHints, "ok"));
+      msg.appendChild(el("p", "Take a screenshot and show your teacher. Which room felt hardest? Review that topic before the midterm."));
+    } else {
+      msg.appendChild(el("span", "The exit stays sealed. Check the order.", "bad"));
+    }
+  };
+  go.onclick = tryIt;
+  input.onkeydown = e => { if (e.key === "Enter") tryIt(); };
+  card.append(input, go, msg);
+  game.appendChild(card);
+}
+
+renderRoom();
+</script>
+</body>
+</html>
